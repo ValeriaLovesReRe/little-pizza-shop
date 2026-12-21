@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Little Pizza Shop</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5ead7;color:#34251f;font-family:Arial,sans-serif}
+header{background:#c94738;color:white;padding:22px;text-align:center}
+header h1{margin:0;font-size:32px}
+main{max-width:1150px;margin:20px auto;padding:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:15px}
+.stat,.panel{background:#fffdf7;border:1px solid #eadcc8;border-radius:13px;padding:14px}
+.stat{text-align:center}
+.stat small{display:block;color:#88776b}
+.stat strong{font-size:22px}
+.layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.area-panel{display:block;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 12px}
+button{border:0;border-radius:8px;padding:9px 12px;background:#d94b3d;color:white;font-weight:bold;cursor:pointer;margin:3px}
+button:hover{filter:brightness(1.1)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.green{background:#438b63}
+.gold{background:#d99a2d}
+.gray{background:#e8ddce;color:#34251f}
+.customer,.item,.storage{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eadcc8}
+.customer{background:#fff3dc;padding:10px;margin:7px 0;border-radius:9px}
+.small{font-size:12px;color:#88776b}
+.pizzaBoard{background:#f7ead5;border:2px dashed #d8b98e;border-radius:12px;text-align:center;padding:15px;margin-bottom:10px}
+.preview{font-size:42px;min-height:65px}
+.ingredients{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.ingredient{background:#fbf1df;padding:10px;border-radius:8px}
+.log{max-height:160px;overflow:auto;font-size:12px}
+.log div{padding:5px;border-bottom:1px solid #eee}
+@media(max-width:650px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+
+#intro{position:fixed;inset:0;z-index:50;background:#090909;color:#f8f1e8;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center}
+.introCard{width:min(700px,100%);background:#171717;border:1px solid #393939;border-radius:18px;padding:28px;box-shadow:0 18px 60px #0009}
+#intro h2{font-size:27px;margin:0 0 15px;color:#f5c6a5}
+#introText{font-size:17px;line-height:1.65;min-height:105px}
+.silhouette{width:105px;height:155px;margin:12px auto 22px;position:relative}
+.silhouette .head{position:absolute;top:0;left:30px;width:48px;height:48px;border-radius:50%;background:#000;border:2px solid #333}
+.silhouette .body{position:absolute;top:43px;left:12px;width:84px;height:108px;border-radius:42px 42px 12px 12px;background:#000;border:2px solid #333}
+.silhouette .question{position:absolute;z-index:2;top:3px;left:43px;color:#fff;font-size:31px;font-weight:bold}
+#achievements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.achievement{padding:9px;background:#fbf1df;border-radius:8px;border:1px solid #eadcc8}
+.achievement.locked{opacity:.5;filter:grayscale(1)}
+#achievementToast{position:fixed;right:18px;bottom:18px;z-index:60;background:#34251f;color:white;padding:13px 17px;border-radius:12px;box-shadow:0 5px 25px #0005;display:none;max-width:300px}
+@media(max-width:650px){#achievements{grid-template-columns:1fr}}
+.researchGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.researchNode{background:#f3eadf;border:1px solid #dfcbb5;border-radius:10px;padding:10px}
+.researchNode.owned{border-color:#438b63;background:#eaf4eb}
+.milestone{padding:9px;margin:6px 0;border-radius:8px;background:#f7ead5}
+.milestone.done{background:#e6f2e8;border:1px solid #a8cfaf}
+@media(max-width:650px){.researchGrid{grid-template-columns:1fr}}
+.featureCard{padding:10px;background:#fbf1df;border-radius:9px;margin:7px 0;border:1px solid #eadcc8}
+.progressTrack{height:9px;background:#eadcc8;border-radius:20px;overflow:hidden;margin:6px 0}
+.progressFill{height:100%;background:#438b63;border-radius:20px}
+#eventBanner{display:none;background:#fff0c9;border:1px solid #e7bd61;border-radius:10px;padding:10px;margin:0 0 12px;font-weight:bold;text-align:center}
+</style>
+</head>
+<body>
+<div id="intro">
+ <div class="introCard">
+  <div id="startScreen">
+   <h2>🍕 Little Pizza Shop</h2>
+   <p>A family recipe. A new beginning.</p>
+   <button class="green" onclick="beginStory()">Start</button>
+  </div>
+  <div id="storyScreen" style="display:none">
+   <div class="silhouette"><div class="head"></div><div class="question">?</div><div class="body"></div></div>
+   <h2 id="storyTitle">A Dream</h2>
+   <p id="introText"></p>
+   <button class="green" id="storyNext" onclick="nextStory()">Continue</button>
+  </div>
+ </div>
+</div>
+<div id="achievementToast"></div>
+<header>
+<h1>🍕 Little Pizza Shop</h1>
+<p>Build your pizza empire!</p>
+</header>
+
+<main>
+<div id="eventBanner"></div>
+<div class="stats">
+<div class="stat"><small>Money</small><strong id="money">$35</strong></div>
+<div class="stat"><small>Customers served</small><strong id="served">0</strong></div>
+<div class="stat"><small>People in line</small><strong id="line">0 / 5</strong></div>
+<div class="stat"><small>Reputation</small><strong id="rep">1 ⭐</strong></div>
+</div>
+
+
+<div class="layout">
+
+<section>
+<div class="panel area-panel" data-area="customers">
+<h2>👥 Customer Line</h2>
+<div id="customers"></div>
+<p class="small">Customers become unhappy while waiting and pay less.</p>
+</div>
+
+<div class="panel area-panel" data-area="builder">
+<h2>🍕 Build Your Pizza</h2>
+<div class="pizzaBoard">
+<div class="preview" id="preview">🍞</div>
+<div id="recipe">Start with dough!</div>
+</div>
+<div id="buildButtons"></div>
+<button class="green" onclick="bakePizza()">🔥 Bake Pizza</button>
+<button class="gray" onclick="clearBuild()">Clear</button>
+<p class="small">Add dough, sauce, cheese, then optional toppings.</p>
+</div>
+
+<div class="panel area-panel" data-area="storage">
+<h2>📦 Pizza Storage</h2>
+<div id="storage"></div>
+<p class="small">Stored pizzas stay hot forever.</p>
+</div>
+</section>
+
+<section>
+<div class="panel area-panel" data-area="ingredients">
+<h2>🥫 Ingredients</h2>
+<div class="ingredients" id="ingredients"></div>
+<p class="small">Owned ingredients are unlimited. Unlock new ingredients with money.</p>
+</div>
+
+<div class="panel area-panel" data-area="goals"><h2>📋 Shop Goals & Contracts</h2><div id="goals"></div></div>
+<div class="panel area-panel" data-area="progress"><h2>🌟 Shop Progress</h2><div id="progress"></div></div>
+<div class="panel area-panel" data-area="research"><h2>🧪 Research Lab</h2><div id="research"></div></div>
+<div class="panel area-panel" data-area="franchise"><h2>🏙️ Franchise Network</h2><div id="franchise"></div></div>
+<div class="panel area-panel" data-area="prestige"><h2>♾️ Legacy & Prestige</h2><div id="prestige"></div></div>
+<div class="panel area-panel" data-area="milestones"><h2>🎯 Milestones</h2><div id="milestones"></div></div>
+<div class="panel area-panel" data-area="grandmas">
+<h2>👵 Grandma Crew</h2>
+<div id="grandmas"></div>
+</div>
+
+<div class="panel area-panel" data-area="kitchen">
+<h2>🔥 Kitchen</h2>
+<div id="kitchen"></div>
+</div>
+
+<div class="panel area-panel" data-area="upgrades">
+<h2>🛍️ Upgrades</h2>
+<div id="upgrades"></div>
+</div>
+
+<div class="panel area-panel" data-area="workers">
+<h2>☕ Starbucks Helpers</h2>
+<div id="workers"></div>
+</div>
+
+<div class="panel area-panel" data-area="achievements">
+<h2>🏆 Achievements</h2>
+<div id="achievements"></div>
+</div>
+
+<div class="panel area-panel" data-area="activity">
+<h2>📜 Shop Activity</h2>
+<div class="log" id="log"></div>
+</div>
+
+<div class="panel area-panel" data-area="save">
+<h2>💾 Game</h2>
+<button class="gray" onclick="save()">Download Save File</button>
+<button class="gray" onclick="document.getElementById('loadFile').click()">Load Save File</button>
+<input id="loadFile" type="file" accept=".json,application/json" style="display:none" onchange="loadSaveFile(event)">
+<button class="gray" onclick="reset()">New Game</button>
+<p class="small">Download your save file and load it here whenever you return.</p>
+</div>
+</section>
+</div>
+</main>
+
+<script>
+const ingredientData={
+ dough:{name:"Dough",emoji:"🥯",owned:true},
+ sauce:{name:"Pizza Sauce",emoji:"🍅",owned:true},
+ cheese:{name:"Cheese",emoji:"🧀",owned:true},
+ pepperoni:{name:"Pepperoni",emoji:"🍖",owned:true},
+ mushrooms:{name:"Mushrooms",emoji:"🍄",cost:45},
+ olives:{name:"Olives",emoji:"🫒",cost:55},
+ peppers:{name:"Peppers",emoji:"🫑",cost:65},
+ pineapple:{name:"Pineapple",emoji:"🍍",cost:75},
+ ham:{name:"Ham",emoji:"🥓",cost:85}
+};
+
+function newGame(){
+return {
+ money:35,served:0,rep:1,lineCap:5,storageCap:4,
+ customers:[],storage:[],build:[],
+ ingredients:JSON.parse(JSON.stringify(ingredientData)),
+ grandmas:0,ovens:1,counters:1,ovenLevel:0,
+ energy:0,decorations:0,nextId:1,workers:0,storageUpgradeCost:1,
+ log:[],lastCustomer:Date.now(),
+ grandmaTimers:[],workerTimer:0,upgrades:{},achievements:[],storySeen:false,
+ totalEarned:0,totalBaked:0,marketing:0,quality:0,training:0,deliveryBikes:0,questBoard:[],questSerial:0,questsCompleted:0,
+ servedStreak:0,bestStreak:0,vipServed:0,event:null,eventEnds:0,lastEvent:Date.now(),contractsClaimed:[],research:0,researchEarned:0,researchOwned:[],franchises:0,franchiseIncome:0,legacy:0,prestigeCount:0,lifetimeEarned:0,lifetimeServed:0,prestigeMultiplier:1,unlockedRegions:0,offlineAt:Date.now(),goldenPizzas:0
+};
+}
+
+let game=newGame();
+
+function log(text){
+ game.log.unshift(text);
+ game.log=game.log.slice(0,30);
+}
+
+function money(amount){
+ return "$"+amount.toFixed(2);
+}
+
+function pizzaPrice(type){
+ let base=type==="cheese"?8:type==="pepperoni"?11:12;
+ return (base+(hasResearch("recipes")?2:0)+game.decorations*.35+(game.quality||0)*1.5+(game.marketing||0)*.4)*(hasResearch("mastery")?1.2:1);
+}
+
+const achievementData=[
+ {id:"first-pizza",name:"First Pizza",desc:"Bake your first pizza.",test:()=>game.achStats.pizzas>=1},
+ {id:"first-customer",name:"First Customer",desc:"Serve your first customer.",test:()=>game.served>=1},
+ {id:"storage-up",name:"Making Room",desc:"Expand your pizza storage.",test:()=>game.storageExpansions>=1},
+ {id:"starbucks",name:"Extra Help",desc:"Hire your first Starbucks worker.",test:()=>game.workers>=1},
+ {id:"grandma",name:"Grandma's Legacy",desc:"Hire your first grandma friend.",test:()=>game.grandmas>=1},
+ {id:"ten-served",name:"Neighborhood Favorite",desc:"Serve 10 customers.",test:()=>game.served>=10},
+ {id:"money100",name:"Pizza Entrepreneur",desc:"Save up $100.",test:()=>game.money>=100},
+ {id:"five-pizzas",name:"Stocked Shelves",desc:"Have 5 pizzas in storage at once.",test:()=>game.achStats.maxStorage>=5},
+ {id:"fifty",name:"Busy Little Shop",desc:"Serve 50 customers.",test:()=>game.served>=50},
+ {id:"hundred",name:"Local Legend",desc:"Serve 100 customers.",test:()=>game.served>=100},
+ {id:"sales1000",name:"Big-Time Business",desc:"Earn $1,000 in total sales.",test:()=>(game.totalEarned||0)>=1000},
+ {id:"vip",name:"VIP Treatment",desc:"Serve a VIP customer.",test:()=>(game.vipServed||0)>=1},
+ {id:"streak",name:"On a Roll",desc:"Build a 5-customer quick-service streak.",test:()=>(game.bestStreak||0)>=5},
+ {id:"baked50",name:"Pizza Machine",desc:"Bake 50 pizzas.",test:()=>(game.totalBaked||0)>=50},
+ {id:"researcher",name:"Curious Cook",desc:"Buy your first research upgrade.",test:()=>(game.researchOwned||[]).length>=1},
+ {id:"franchise",name:"Across the Map",desc:"Open a franchise location.",test:()=>(game.franchises||0)>=1},
+ {id:"legacy",name:"A Lasting Legacy",desc:"Ascend for the first time.",test:()=>(game.prestigeCount||0)>=1},
+ {id:"million",name:"Million-Dollar Recipe",desc:"Earn $1,000,000 over your career.",test:()=>(game.lifetimeEarned||0)>=1000000},
+ {id:"thousand",name:"A Thousand Thank-Yous",desc:"Serve 1,000 customers over your career.",test:()=>(game.lifetimeServed||0)>=1000},
+ {id:"ten-grandmas",name:"Grandma's Army",desc:"Hire 10 grandma friends.",test:()=>game.grandmas>=10},
+ {id:"ten-workers",name:"A Full Front Counter",desc:"Hire 10 Starbucks workers.",test:()=>game.workers>=10},
+ {id:"research-master",name:"Pizza Scientist",desc:"Complete all research upgrades.",test:()=>(game.researchOwned||[]).length>=researchData.length},
+ {id:"five-franchises",name:"Pizza Everywhere",desc:"Own 5 franchise locations.",test:()=>(game.franchises||0)>=5}
+];
+
+// The game contains exactly 1,492 achievements: 23 named milestones plus 1,469 generated milestones.
+(function buildTheFullAchievementCollection(){
+ const families=[
+  {key:"customers",count:250,metric:()=>game.lifetimeServed||game.served||0,step:200,label:"Customer Milestone",desc:"Serve {n} customers over your career."},
+  {key:"sales",count:250,metric:()=>game.lifetimeEarned||game.totalEarned||0,step:1000,label:"Lifetime Sales",desc:"Earn {n} dollars over your career."},
+  {key:"baked",count:200,metric:()=>game.totalBaked||0,step:25,label:"Pizza Production",desc:"Bake {n} pizzas."},
+  {key:"grandmas",count:100,metric:()=>game.grandmas||0,step:1,label:"Grandma Crew",desc:"Have {n} grandma friends working in your shop."},
+  {key:"workers",count:100,metric:()=>game.workers||0,step:1,label:"Front Counter Team",desc:"Hire {n} Starbucks workers."},
+  {key:"franchises",count:100,metric:()=>game.franchises||0,step:1,label:"Franchise Expansion",desc:"Own {n} franchise locations."},
+  {key:"storage",count:100,metric:()=>game.storageExpansions||0,step:1,label:"Storage Expansion",desc:"Expand storage {n} times."},
+  {key:"prestige",count:100,metric:()=>game.prestigeCount||0,step:1,label:"Legacy Ascension",desc:"Ascend {n} times."},
+  {key:"quests",count:100,metric:()=>game.questsCompleted||0,step:1,label:"Quest Champion",desc:"Complete {n} quests."},
+  {key:"cash",count:100,metric:()=>game.money||0,step:1000,label:"Cash Reserve",desc:"Have {n} dollars at once."},
+  {key:"research",count:69,metric:()=>game.researchEarned||0,step:100,label:"Research Funding",desc:"Earn {n} research points."}
+ ];
+ families.forEach(f=>{for(let i=1;i<=f.count;i++){
+  const n=i*f.step;
+  achievementData.push({id:"endless-"+f.key+"-"+i,name:f.label+" #"+i,desc:f.desc.replace("{n}",n.toLocaleString()),test:()=>f.metric()>=n});
+ }});
+})();
+function checkAchievements(){
+ if(!game.achStats)game.achStats={pizzas:0,maxStorage:game.storage.length};
+ if(!game.achievements)game.achievements=[];
+ achievementData.forEach(a=>{if(!game.achievements.includes(a.id)&&a.test()){
+  game.achievements.push(a.id);log("🏆 Achievement unlocked: "+a.name+"!");showAchievement(a.name);
+ }});
+}
+function showAchievement(name){
+ const el=document.getElementById("achievementToast");if(!el)return;
+ el.textContent="🏆 Achievement unlocked: "+name;el.style.display="block";
+ clearTimeout(window.achievementToastTimer);window.achievementToastTimer=setTimeout(()=>el.style.display="none",3200);
+}
+
+const storyPages=[
+ {title:"A Familiar Kitchen",text:"In the dream, you stand in a warm little kitchen. Your grandma is there, making the pizzas everyone loved. Her recipes, her kindness, and the smell of fresh pizza feel close enough to touch."},
+ {title:"A Recent Goodbye",text:"But your grandma passed away recently. You miss her, and the kitchen feels quieter without her. You wonder if you could keep her love of pizza alive by opening a shop of your own."},
+ {title:"A Helping Hand",text:"Then some of your grandma's friends appear. They remember her cooking, too. They offer to help you make the dream real — they'll cook and serve pizzas, as long as you pay them for their work."},
+ {title:"Your Shop Begins",text:"The dream fades. The shop is yours now. Start small, make pizzas, serve customers, and build something that keeps your grandma's memory alive."}
+];
+let storyIndex=0;
+function beginStory(){document.getElementById("startScreen").style.display="none";document.getElementById("storyScreen").style.display="block";storyIndex=0;showStoryPage();}
+function showStoryPage(){const page=storyPages[storyIndex];document.getElementById("storyTitle").textContent=page.title;document.getElementById("introText").textContent=page.text;document.getElementById("storyNext").textContent=storyIndex===storyPages.length-1?"Enter the shop":"Continue";}
+function nextStory(){if(storyIndex<storyPages.length-1){storyIndex++;showStoryPage();}else{document.getElementById("intro").style.display="none";game.storySeen=true;render();}}
+
+
+// MANUAL PIZZA BUILDING
+
+function addIngredient(key){
+ const item=game.ingredients[key];
+ if(!item||!item.owned)return;
+
+ const required=["dough","sauce","cheese"];
+
+ if(game.build.length<3){
+  if(key!==required[game.build.length]){
+   log("You need "+game.ingredients[required[game.build.length]].name+" next!");
+   render();
+   return;
+  }
+  game.build.push(key);
+ }else{
+  if(["dough","sauce","cheese"].includes(key)){
+   log("Your pizza already has that ingredient!");
+   render();
+   return;
+  }
+  game.build.push(key);
+ }
+
+ render();
+}
+
+function clearBuild(){
+ game.build=[];
+ render();
+}
+
+function bakePizza(){
+ if(game.build.length<3){
+  log("Add dough, sauce, and cheese first!");
+  render();
+  return;
+ }
+
+ if(game.build[0]!=="dough"||
+    game.build[1]!=="sauce"||
+    game.build[2]!=="cheese"){
+  log("Your pizza base is incorrect!");
+  render();
+  return;
+ }
+
+ if(game.storage.length>=game.storageCap){
+  log("Your storage is full!");
+  render();
+  return;
+ }
+
+ const toppings=game.build.slice(3);
+ const type=toppings.includes("pepperoni")
+  ?"pepperoni"
+  :toppings.length?"special":"cheese";
+
+ game.storage.push({
+  id:game.nextId++,
+  type:type,
+  toppings:[...game.build]
+ });
+ game.achStats=game.achStats||{pizzas:0,maxStorage:0};
+ game.achStats.pizzas++;game.totalBaked=(game.totalBaked||0)+1;
+ game.achStats.maxStorage=Math.max(game.achStats.maxStorage,game.storage.length);
+
+ log("You successfully baked a "+type+" pizza!");
+ game.build=[];
+ render();
+}
+
+// INGREDIENT UNLOCKS
+
+function unlockIngredient(key){
+ const x=game.ingredients[key];
+
+ if(x.owned)return;
+
+ if(game.money<x.cost){
+  log("Not enough money!");
+  render();
+  return;
+ }
+
+ game.money-=x.cost;
+ x.owned=true;
+
+ log("Unlocked "+x.name+"! Unlimited supply acquired.");
+ render();
+}
+
+// CUSTOMERS
+
+function spawnCustomer(){
+ if(game.customers.length>=game.lineCap)return;
+
+ const hasExtras=Object.entries(game.ingredients).some(([k,v])=>! ["dough","sauce","cheese","pepperoni"].includes(k)&&v.owned);
+ const roll=Math.random();const type=hasExtras&&roll<.18?"special":roll<.58?"cheese":"pepperoni";
+ const vip=game.served>=15&&Math.random()<Math.min(.35,.06+game.rep*.012);
+ game.customers.push({id:game.nextId++,type,happiness:100,vip});
+ log((vip?"🌟 VIP customer ordered ":"A customer ordered ")+type+" pizza!");
+}
+
+function serve(id,automatic=false){
+ const customer=game.customers.find(c=>c.id===id);
+ if(!customer)return;
+
+ const index=game.storage.findIndex(
+  p=>p.type===customer.type
+ );
+
+ if(index===-1){
+  log("No "+customer.type+" pizza in storage. Customers can only buy stored pizzas!");
+  render();
+  return;
+ }
+
+ game.storage.splice(index,1);
+
+ const payout=pizzaPrice(customer.type)*
+  (.35+.65*customer.happiness/100)*(customer.vip?2.25*(hasResearch("celebrity")?1.25:1):1)*(1+Math.min(game.servedStreak||0,10)*.025)*(game.event&&game.event.kind==="sales"?1.5:1)*(1+(game.deliveryBikes||0)*.05)*(game.prestigeMultiplier||1)*(1+(game.researchOwned||[]).includes("brand")?.15:0);
+
+ game.money+=payout;game.totalEarned=(game.totalEarned||0)+payout;game.lifetimeEarned=(game.lifetimeEarned||0)+payout;
+ game.served++;game.lifetimeServed=(game.lifetimeServed||0)+1;game.researchEarned=(game.researchEarned||0)+1;if(game.researchEarned>=10){game.researchEarned-=10;game.research=(game.research||0)+1;log("🧪 You earned 1 research point!");}game.servedStreak=customer.happiness>=70?(game.servedStreak||0)+1:0;
+ game.bestStreak=Math.max(game.bestStreak||0,game.servedStreak);if(customer.vip)game.vipServed=(game.vipServed||0)+1;
+ game.rep=1+Math.floor(game.served/8)+Math.floor((game.marketing||0)/3);
+
+ game.customers=game.customers.filter(c=>c.id!==id);
+
+ log((automatic?"Starbucks worker served":"Customer served")+" for "+money(payout)+"!");
+ render();
+}
+
+// GRANDMAS
+
+function grandmaSpeed(){
+ return 5000/(1+game.energy*.22+game.ovenLevel*.18+(game.training||0)*.08+(hasResearch("automation")?.20:0));
+}
+
+function grandmaCapacity(){
+ return game.ovens+game.counters;
+}
+
+function grandmaTick(){
+ if(game.grandmas===0)return;
+ for(let i=0;i<game.grandmas;i++){
+  game.grandmaTimers[i]=(game.grandmaTimers[i]||0)+500;
+  if(game.grandmaTimers[i]<grandmaSpeed())continue;
+  if(game.storage.length>=game.storageCap)continue;
+  const wanted=game.customers.find(c=>!game.storage.some(p=>p.type===c.type));
+  const type=wanted?wanted.type:(Math.random()<.55?"cheese":"pepperoni");
+  game.grandmaTimers[i]=0;
+  game.storage.push({id:game.nextId++,type,toppings:type==="cheese"?["dough","sauce","cheese"]:type==="special"?["dough","sauce","cheese","mushrooms"]:["dough","sauce","cheese","pepperoni"]});
+  game.achStats=game.achStats||{pizzas:0,maxStorage:0};
+  game.achStats.pizzas++;game.totalBaked=(game.totalBaked||0)+1;
+  game.achStats.maxStorage=Math.max(game.achStats.maxStorage,game.storage.length);
+  log("A grandma friend made a "+type+" pizza and put it in storage.");
+ }
+}
+
+// UPGRADES
+
+const upgradeData={
+ line:{name:"Longer customer line",description:"+5 customer spaces",cost:45,max:9,buy:()=>game.lineCap=Math.min(50,game.lineCap+5)},
+ storage:{name:"Bigger storage",description:"+1 pizza space (price doubles each time)",cost:55,max:0,buy:()=>{}},
+ oven:{name:"Buy an oven",description:"+1 grandma slot",cost:85,max:7,buy:()=>game.ovens++},
+ counter:{name:"Buy a cooking counter",description:"+1 grandma slot",cost:70,max:7,buy:()=>game.counters++},
+ bigoven:{name:"Bigger ovens",description:"Grandmas cook faster",cost:110,max:5,buy:()=>game.ovenLevel++},
+ grandma:{name:"Hire a grandma",description:"Automatically cooks pizzas",cost:65,max:16,buy:()=>game.grandmas++},
+ energy:{name:"Energy drinks",description:"Grandmas work 22% faster",cost:50,max:999,buy:()=>game.energy++},
+ decor:{name:"Shop decorations",description:"Attract customers and boost sales",cost:75,max:999,buy:()=>game.decorations++},
+ marketing:{name:"Local advertising",description:"Attract customers and raise sale prices",cost:180,max:30,buy:()=>game.marketing++},
+ quality:{name:"Premium ingredients",description:"Every pizza sells for more",cost:240,max:20,buy:()=>game.quality++},
+ training:{name:"Staff training",description:"Grandmas cook 8% faster per level",cost:300,max:20,buy:()=>game.training++},
+ delivery:{name:"Delivery bicycles",description:"Boost every sale by 5% per bike",cost:450,max:5,buy:()=>game.deliveryBikes++}
+};
+
+function expandStorage(){
+ const cost=game.storageUpgradeCost||1;
+ if(game.money<cost){log("Not enough money for storage expansion!");render();return;}
+ game.money-=cost;game.storageCap+=1;game.storageExpansions=(game.storageExpansions||0)+1;game.storageUpgradeCost=cost*2;
+ log("Storage expanded by 1. Next expansion costs "+money(game.storageUpgradeCost)+".");render();
+}
+function hireWorker(){
+ const cost=125+game.workers*75;
+ if(game.money<cost){log("Not enough money to hire a Starbucks worker!");render();return;}
+ game.money-=cost;game.workers++;log("Hired a Starbucks worker!");render();
+}
+function workerTick(){
+ if(!game.workers)return;
+ game.workerTimer=(game.workerTimer||0)+500;
+ if(game.workerTimer<(hasResearch("logistics")?1250:2500))return;
+ game.workerTimer=0;
+ for(let w=0;w<game.workers;w++){
+  const customer=game.customers.find(c=>game.storage.some(p=>p.type===c.type));
+  if(!customer)break;
+  serve(customer.id,true);
+ }
+}
+
+function upgradeCost(key){const u=upgradeData[key];const count=game.upgrades[key]||0;return Math.ceil(u.cost*Math.pow(1.38,count));}
+function buyUpgrade(key){
+ const u=upgradeData[key];
+ const count=game.upgrades[key]||0;
+ const cost=upgradeCost(key);
+
+ if(count>=u.max)return;
+
+ if(key==="grandma"&&game.grandmas>=grandmaCapacity()){
+  log("Buy an oven or cooking counter first!");
+  render();
+  return;
+ }
+
+ if(game.money<cost){
+  log("Not enough money!");
+  render();
+  return;
+ }
+
+ game.money-=cost;
+ u.buy();
+ game.upgrades[key]=count+1;
+
+ log("Purchased "+u.name+"!");
+ render();
+}
+
+// GAME LOOP
+
+let lastTick=Date.now();
+
+function tick(){
+ const now=Date.now();
+ const dt=Math.min(1000,now-lastTick);
+ lastTick=now;
+
+ if(now-game.lastCustomer>
+  Math.max(2500,8500/((1+game.decorations*.12+(game.marketing||0)*.18+(game.event&&game.event.kind==="crowd"?1.5:0))*(hasResearch("marketing2")?1.1:1)))){
+  spawnCustomer();
+  game.lastCustomer=now;
+ }
+
+ game.customers.forEach(c=>{
+  c.happiness=Math.max(0,c.happiness-dt/(180*(hasResearch("hospitality")?1.15:1)));
+ });
+
+ grandmaTick();workerTick();franchiseTick(dt);if(hasResearch("invention")){game.inventionTimer=(game.inventionTimer||0)+dt;if(game.inventionTimer>=60000&&game.storage.length<game.storageCap){game.inventionTimer=0;let t=Math.random()<.5?"cheese":"pepperoni";game.storage.push({id:game.nextId++,type:t,toppings:["dough","sauce","cheese",...(t==="pepperoni"?["pepperoni"]:[])]});game.totalBaked=(game.totalBaked||0)+1;log("🤖 Automatic Pizza Line produced a "+t+" pizza!");}}runShopEvents(now);
+ render();
+}
+
+
+// LONG-TERM CONTENT: CONTRACTS, LEVELS, VIPS, AND RANDOM EVENTS
+const questTemplates=[
+ {key:"served",name:"Neighborhood Rush",desc:"Serve {goal} customers",base:5,step:2,reward:70,metric:()=>game.served},
+ {key:"baked",name:"Fresh From the Oven",desc:"Bake {goal} pizzas",base:5,step:2,reward:80,metric:()=>game.totalBaked||0},
+ {key:"sales",name:"Good Business",desc:"Earn {goal} in sales",base:100,step:50,reward:95,metric:()=>game.totalEarned||0},
+ {key:"helpers",name:"A Helping Hand",desc:"Hire {goal} staff members",base:1,step:1,reward:110,metric:()=>game.grandmas+game.workers},
+ {key:"storage",name:"Fully Stocked",desc:"Expand storage {goal} times",base:1,step:1,reward:125,metric:()=>game.storageExpansions||0},
+ {key:"franchise",name:"Growing Brand",desc:"Open {goal} franchise locations",base:1,step:1,reward:180,metric:()=>game.franchises||0},
+ {key:"research",name:"Curious Cook",desc:"Earn {goal} research points",base:3,step:2,reward:130,metric:()=>game.researchEarned||0},
+ {key:"upgrade",name:"Shop Improvement",desc:"Buy {goal} upgrades",base:2,step:1,reward:100,metric:()=>Object.values(game.upgrades||{}).reduce((a,b)=>a+b,0)}
+];
+function makeQuest(){
+ const serial=game.questSerial||0,template=questTemplates[serial%questTemplates.length];
+ const tier=Math.floor(serial/questTemplates.length);
+ const goal=template.base+tier*template.step;
+ const id="live-quest-"+serial;
+ game.questSerial=serial+1;
+ return {id,key:template.key,name:template.name,desc:template.desc.replace("{goal}",goal),goal,start:template.metric(),reward:Math.round(template.reward*Math.pow(1.09,tier)),created:Date.now()};
+}
+function ensureQuestBoard(){
+ if(!Array.isArray(game.questBoard))game.questBoard=[];
+ if(typeof game.questSerial!=="number")game.questSerial=0;
+ if(typeof game.questsCompleted!=="number")game.questsCompleted=(game.contractsClaimed||[]).length;
+ while(game.questBoard.length<3)game.questBoard.push(makeQuest());
+}
+function questMetric(q){const t=questTemplates.find(x=>x.key===q.key);return t?Math.max(0,t.metric()-q.start):0;}
+function renderGoals(){
+ ensureQuestBoard();
+ return `<div class="featureCard"><b>📜 Live Quest Board</b><div class="small">Complete a quest and a new one arrives immediately. Quests keep scaling as your business grows. Completed: ${(game.questsCompleted||0).toLocaleString()}</div></div>`+game.questBoard.map(q=>{let v=Math.min(q.goal,questMetric(q)),done=v>=q.goal;return `<div class="featureCard"><b>📌 ${q.name}</b><div class="small">${q.desc} · Reward ${money(q.reward)}</div><div class="progressTrack"><div class="progressFill" style="width:${Math.min(100,v/q.goal*100)}%"></div></div><div class="small">${Math.floor(v).toLocaleString()} / ${q.goal.toLocaleString()}</div><button class="gold" onclick="claimContract('${q.id}')" ${done?"":"disabled"}>${done?"Claim reward":"In progress"}</button><div style="clear:both"></div></div>`}).join("");
+}
+function claimContract(id){
+ ensureQuestBoard();const index=game.questBoard.findIndex(q=>q.id===id);if(index<0)return;
+ const q=game.questBoard[index];if(questMetric(q)<q.goal)return;
+ game.money+=q.reward;game.totalEarned=(game.totalEarned||0)+q.reward;game.lifetimeEarned=(game.lifetimeEarned||0)+q.reward;
+ game.questsCompleted=(game.questsCompleted||0)+1;game.contractsClaimed=game.contractsClaimed||[];game.contractsClaimed.push(q.id);
+ game.questBoard.splice(index,1);game.questBoard.push(makeQuest());
+ log("Quest completed: "+q.name+"! +"+money(q.reward)+" — a new quest has arrived.");showAchievement("Quest complete: "+q.name);checkAchievements();render();
+}
+function renderProgress(){let level=1+Math.floor(game.served/10),step=game.served%10;let names=["Backyard Startup","Tiny Takeout","Corner Pizzeria","Town Favorite","Pizza House","Regional Favorite","Pizza Palace","Pizza Institution","Legendary Pizzeria","Pizza Empire"];let title=names[Math.min(names.length-1,Math.floor((level-1)/2))];return `<div class="featureCard"><b>🏪 ${title}</b><div class="small">Shop Level ${level} · ${game.served} customers served</div><div class="progressTrack"><div class="progressFill" style="width:${step*10}%"></div></div><div class="small">${step}/10 customers to next level</div></div><div class="featureCard"><b>💰 Lifetime sales</b><div>${money(game.totalEarned||0)}</div></div><div class="featureCard"><b>🍕 Pizzas made</b><div>${game.totalBaked||0}</div></div><div class="featureCard"><b>🌟 VIP customers served</b><div>${game.vipServed||0}</div></div><div class="small">VIP customers begin appearing after 15 sales. They pay 2.25×. Quick service builds a small streak bonus.</div>`;}
+const shopEvents=[{title:"🍕 Pizza Festival!",desc:"Sales are boosted for a little while!",kind:"sales"},{title:"📣 Local News Feature!",desc:"More customers are arriving!",kind:"crowd"},{title:"☀️ Beautiful Day!",desc:"Customers arrive faster!",kind:"crowd"},{title:"⭐ Food Critic Visit!",desc:"A little extra attention is on your shop!",kind:"sales"}];
+function runShopEvents(now){if(game.event&&now>=game.eventEnds){game.event=null;game.eventEnds=0;log("The shop event has ended.");}if(!game.event&&now-(game.lastEvent||now)>90000){let e=shopEvents[Math.floor(Math.random()*shopEvents.length)];game.event=e;game.eventEnds=now+30000;game.lastEvent=now;log(e.title+" "+e.desc);}}
+
+// ENDLESS PROGRESSION: RESEARCH, FRANCHISES, PRESTIGE, AND MILESTONES
+const researchData=[
+ {id:"brand",name:"Recognizable Brand",desc:"Increase all customer payouts by 15%.",cost:5},
+ {id:"recipes",name:"Recipe Development",desc:"Increase pizza base prices by $2.",cost:8},
+ {id:"automation",name:"Kitchen Automation",desc:"Grandma friends cook 20% faster.",cost:10},
+ {id:"hospitality",name:"Hospitality Training",desc:"Customers lose happiness 15% slower.",cost:12},
+ {id:"logistics",name:"Better Logistics",desc:"Starbucks workers check storage twice as often.",cost:15},
+ {id:"bulkbuy",name:"Bulk Purchasing",desc:"Franchise income increases by 25%.",cost:20},
+ {id:"marketing2",name:"Citywide Marketing",desc:"Customers arrive 10% faster.",cost:25},
+ {id:"celebrity",name:"Celebrity Endorsement",desc:"VIP customers pay 25% more.",cost:35},
+ {id:"mastery",name:"Pizza Mastery",desc:"All pizza prices increase by 20%.",cost:50},
+ {id:"legacy",name:"Family Recipe Archive",desc:"Gain 10% more legacy when ascending.",cost:75},
+ {id:"global",name:"Global Distribution",desc:"Franchise locations produce 2x income.",cost:100},
+ {id:"invention",name:"Automatic Pizza Line",desc:"Every 60 seconds, add a random pizza if storage has room.",cost:150}
+];
+function hasResearch(id){return (game.researchOwned||[]).includes(id)}
+function buyResearch(id){const r=researchData.find(x=>x.id===id);if(!r||hasResearch(id))return;if((game.research||0)<r.cost){log("Not enough research points!");render();return;}game.research-=r.cost;game.researchOwned.push(id);log("Research completed: "+r.name+"!");checkAchievements();render();}
+function franchiseCost(){return Math.ceil(2500*Math.pow(2.15,game.franchises||0));}
+function buyFranchise(){const cost=franchiseCost();if(game.served<100){log("Serve 100 customers before opening a franchise.");render();return;}if(game.money<cost){log("Not enough money to open a franchise.");render();return;}game.money-=cost;game.franchises=(game.franchises||0)+1;log("🏙️ A new franchise opened! Your network now has "+game.franchises+" locations.");checkAchievements();render();}
+function franchiseTick(dt){if(!game.franchises)return;let rate=game.franchises*2.5*(1+(game.researchOwned||[]).includes("bulkbuy")?.25:0)*(hasResearch("global")?2:1)*(game.prestigeMultiplier||1);let earned=rate*dt/1000;game.money+=earned;game.franchiseIncome=(game.franchiseIncome||0)+earned;game.totalEarned=(game.totalEarned||0)+earned;game.lifetimeEarned=(game.lifetimeEarned||0)+earned;}
+function prestigeGain(){let raw=Math.floor(Math.sqrt(Math.max(0,game.totalEarned||0)/10000));return Math.max(0,Math.floor(raw*(hasResearch("legacy")?1.1:1)));}
+function ascend(){const gain=prestigeGain();if((game.served||0)<1000||(game.totalEarned||0)<1000000){alert("Ascension unlocks after serving 1,000 customers AND earning $1,000,000 in this shop run.");return;}if(gain<1){alert("You need more lifetime sales to earn another Legacy Star.");return;}if(!confirm("Ascend and restart your shop? You will lose current-run money, staff, storage, ingredients, and upgrades, but keep permanent Legacy Stars, research, achievements, and career totals. Gain "+gain+" Legacy Stars?"))return;const keep={legacy:(game.legacy||0)+gain,prestigeCount:(game.prestigeCount||0)+1,lifetimeEarned:game.lifetimeEarned||game.totalEarned,lifetimeServed:game.lifetimeServed||game.served,achievements:game.achievements||[],researchOwned:game.researchOwned||[],research:game.research||0,storySeen:true};game=newGame();Object.assign(game,keep);game.prestigeMultiplier=1+game.legacy*.05;game.lastCustomer=Date.now();game.lastEvent=Date.now();log("Your grandma's legacy lives on. Permanent income bonus: "+Math.round((game.prestigeMultiplier-1)*100)+"%.");render();}
+function renderResearch(){return `<div class="featureCard"><b>🧪 Research points: ${game.research||0}</b><div class="small">Earn 1 point for every 10 customers served. Research survives ascension.</div></div><div class="researchGrid">${researchData.map(r=>`<div class="researchNode ${hasResearch(r.id)?"owned":""}"><b>${hasResearch(r.id)?"✅":"🔬"} ${r.name}</b><div class="small">${r.desc}</div><button class="gold" onclick="buyResearch('${r.id}')" ${hasResearch(r.id)||game.research<r.cost?"disabled":""}>${hasResearch(r.id)?"Completed":r.cost+" research"}</button></div>`).join("")}</div>`;}
+function renderFranchise(){const rate=(game.franchises||0)*2.5*(hasResearch("bulkbuy")?1.25:1)*(hasResearch("global")?2:1)*(game.prestigeMultiplier||1);return `<div class="featureCard"><b>🏙️ Locations: ${game.franchises||0}</b><div class="small">Your other shops earn money automatically, even while you're busy here.</div></div><div class="item">Current passive income: ${money(rate)}/second</div><div class="item">Total franchise income: ${money(game.franchiseIncome||0)}</div><div class="small">Unlocks after 100 customers served. Each new location costs twice as much, rounded up.</div><button class="gold" onclick="buyFranchise()" ${game.served<100||game.money<franchiseCost()?"disabled":""}>Open location — ${money(franchiseCost())}</button>`;}
+function renderPrestige(){const unlocked=game.served>=1000&&(game.totalEarned||0)>=1000000;return `<div class="featureCard"><b>⭐ Legacy Stars: ${game.legacy||0}</b><div class="small">Permanent income bonus: +${Math.round(((game.prestigeMultiplier||1)-1)*100)}%</div></div><div class="item">Potential Legacy Stars from ascending: ${prestigeGain()}</div><div class="small">Ascension requires 1,000 customers served and $1,000,000 earned in the current run. It restarts your shop, but preserves career totals, research, achievements, and Legacy Stars.</div><button class="gold" onclick="ascend()" ${!unlocked||prestigeGain()<1?"disabled":""}>Ascend and claim Legacy</button>`;}
+function renderMilestones(){const rows=[{n:"First 100 customers",v:game.lifetimeServed||0,g:100},{n:"1,000 career customers",v:game.lifetimeServed||0,g:1000},{n:"10,000 career customers",v:game.lifetimeServed||0,g:10000},{n:"$100,000 career sales",v:game.lifetimeEarned||0,g:100000},{n:"$1,000,000 career sales",v:game.lifetimeEarned||0,g:1000000},{n:"$100,000,000 career sales",v:game.lifetimeEarned||0,g:100000000}];return rows.map(m=>{let done=m.v>=m.g;return `<div class="milestone ${done?"done":""}"><b>${done?"🏆":"🔒"} ${m.n}</b><div class="small">${done?"Completed":(m.v>=1000?Math.floor(m.v).toLocaleString():m.v.toFixed(0))+" / "+m.g.toLocaleString()}</div><div class="progressTrack"><div class="progressFill" style="width:${Math.min(100,m.v/m.g*100)}%"></div></div></div>`}).join("");}
+
+// DISPLAY
+
+function showArea(name){
+ document.querySelectorAll('.area-panel').forEach(panel=>{
+  panel.classList.toggle('active',panel.dataset.area===name);
+ });
+ document.querySelectorAll('[data-area-tab]').forEach(tab=>{
+  const active=tab.dataset.areaTab===name;
+  tab.classList.toggle('active',active);
+  tab.setAttribute('aria-pressed',active?'true':'false');
+ });
+}
+
+function render(){
+ const banner=document.getElementById("eventBanner");
+ if(game.event){banner.style.display="block";banner.textContent=game.event.title+" — "+game.event.desc;}else banner.style.display="none";
+ document.getElementById("money").textContent=money(game.money);
+ document.getElementById("served").textContent=game.served;
+ document.getElementById("line").textContent=
+  game.customers.length+" / "+game.lineCap;
+ document.getElementById("rep").textContent=game.rep+" ⭐";
+
+ document.getElementById("customers").innerHTML=
+ game.customers.map(c=>`
+ <div class="customer">
+  <div>
+   <b>${c.vip?"🌟 VIP · ":""}${c.type==="cheese"?"🧀":c.type==="special"?"✨":"🍕"} ${c.type} pizza</b>
+   <div class="small">Happiness: ${Math.round(c.happiness)}%</div>
+  </div>
+  <div>
+   <b>${money(pizzaPrice(c.type)*(.35+.65*c.happiness/100))}</b>
+   <button class="green" onclick="serve(${c.id})" ${!game.storage.some(p=>p.type===c.type)?"disabled":""}>${game.storage.some(p=>p.type===c.type)?"Serve":"Needs stored pizza"}</button>
+  </div>
+ </div>
+ `).join("")||"<p class='small'>Waiting for customers...</p>";
+
+ document.getElementById("ingredients").innerHTML=
+ Object.entries(game.ingredients).map(([key,x])=>`
+ <div class="ingredient">
+  ${x.emoji} ${x.name}<br>
+  ${x.owned
+   ?"<b>Unlimited ∞</b>"
+   :`<button class="gold" onclick="unlockIngredient('${key}')">Unlock $${x.cost}</button>`}
+ </div>
+ `).join("");
+
+ document.getElementById("buildButtons").innerHTML=
+ Object.entries(game.ingredients)
+ .filter(([key,x])=>x.owned)
+ .map(([key,x])=>`
+ <button class="gray" onclick="addIngredient('${key}')">
+ ${x.emoji} ${x.name}
+ </button>
+ `).join("");
+
+ document.getElementById("preview").textContent=
+ game.build.map(k=>game.ingredients[k].emoji).join(" ")||"🍞";
+
+ document.getElementById("recipe").textContent=
+ game.build.map(k=>game.ingredients[k].name).join(" + ")||"Start with dough!";
+
+ document.getElementById("storage").innerHTML=
+ `<div class="small">${game.storage.length} / ${game.storageCap} spaces used</div>`+
+ game.storage.map(p=>`
+ <div class="storage">
+  <b>${p.type==="cheese"?"🧀":p.type==="special"?"✨":"🍕"} ${p.type} pizza</b>
+  <span>🔥 Hot</span>
+ </div>
+ `).join("")||"<p class='small'>Storage is empty.</p>";
+
+ document.getElementById("workers").innerHTML=`
+ <div class="item"><b>☕ Starbucks workers: ${game.workers||0}</b></div>
+ <div class="small">Workers automatically serve customers when their matching pizza is in storage.</div>
+ <button class="gold" onclick="hireWorker()">Hire worker — $${125+(game.workers||0)*75}</button>`;
+ document.getElementById("goals").innerHTML=renderGoals();
+ document.getElementById("progress").innerHTML=renderProgress();
+ document.getElementById("research").innerHTML=renderResearch();
+ document.getElementById("franchise").innerHTML=renderFranchise();
+ document.getElementById("prestige").innerHTML=renderPrestige();
+ document.getElementById("milestones").innerHTML=renderMilestones();
+ document.getElementById("achievements").innerHTML=`<div class="featureCard"><b>${game.achievements.length.toLocaleString()} / ${achievementData.length.toLocaleString()} achievements unlocked</b><div class="progressTrack"><div class="progressFill" style="width:${game.achievements.length/achievementData.length*100}%"></div></div><div class="small">There are exactly 1,492 achievements to collect.</div></div>`+achievementData.map(a=>`
+ <div class="achievement ${game.achievements.includes(a.id)?"":"locked"}">
+ <b>${game.achievements.includes(a.id)?"🏆":"🔒"} ${a.name}</b><div class="small">${a.desc}</div>
+ </div>`).join("");
+ document.getElementById("grandmas").innerHTML=`
+ <div class="item"><b>👵 Grandmas: ${game.grandmas}</b></div>
+ <div class="item">Cooking speed: ${(grandmaSpeed()/1000).toFixed(1)} seconds</div>
+ <div class="item">Available slots: ${grandmaCapacity()-game.grandmas}</div>
+ <div class="item">⚡ Energy drinks: ${game.energy}</div>
+ `;
+
+ document.getElementById("kitchen").innerHTML=`
+ <div class="item">🔥 Ovens: ${game.ovens}</div>
+ <div class="item">🥣 Counters: ${game.counters}</div>
+ <div class="item">🏭 Oven upgrades: ${game.ovenLevel}</div>
+ <div class="item">🎈 Decorations: ${game.decorations}</div>
+ <div class="item">📣 Advertising: ${game.marketing||0}</div><div class="item">⭐ Quality upgrades: ${game.quality||0}</div>
+ <div class="item">🚲 Delivery bikes: ${game.deliveryBikes||0}</div><div class="item">🔥 Best streak: ${game.bestStreak||0}</div>
+ `;
+
+ document.getElementById("upgrades").innerHTML=
+ Object.entries(upgradeData).map(([key,u])=>{
+  const count=game.upgrades[key]||0;
+  const disabled=(u.max>0&&count>=u.max)||
+   (key==="grandma"&&game.grandmas>=grandmaCapacity())||
+   (key!=="storage"&&game.money<upgradeCost(key));
+
+  return `
+  <div class="item">
+   <div>
+    <b>${u.name}</b>
+    <div class="small">${u.description}</div>
+   </div>
+   <button class="gold" onclick="${key==="storage"?"expandStorage()":"buyUpgrade('"+key+"')"}" ${disabled?"disabled":""}>
+    ${key==="storage"?"$"+(game.storageUpgradeCost||1):count>=u.max&&u.max>0?"MAX":"$"+upgradeCost(key)}
+   </button>
+  </div>`;
+ }).join("");
+
+ document.getElementById("log").innerHTML=
+ game.log.map(x=>`<div>${x}</div>`).join("");
+ game.achStats=game.achStats||{pizzas:0,maxStorage:game.storage.length};
+ game.questBoard=Array.isArray(game.questBoard)?game.questBoard:[];game.questSerial=game.questSerial||0;game.questsCompleted=game.questsCompleted||0;
+ game.researchOwned=game.researchOwned||[];game.research=game.research||0;game.legacy=game.legacy||0;game.prestigeCount=game.prestigeCount||0;game.lifetimeEarned=game.lifetimeEarned||game.totalEarned||0;game.lifetimeServed=game.lifetimeServed||game.served||0;game.prestigeMultiplier=game.prestigeMultiplier||1;game.franchises=game.franchises||0;game.franchiseIncome=game.franchiseIncome||0;
+ game.achStats.maxStorage=Math.max(game.achStats.maxStorage,game.storage.length);
+ checkAchievements();
+}
+
+// DOWNLOADABLE SAVE FILE
+function save(){
+ const payload={format:"LittlePizzaShopSave",version:3,game};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");
+ a.href=url;a.download="LittlePizzaShop_Save.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ log("Downloaded your gameplay save file!");render();
+}
+function loadSaveFile(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{try{
+  const data=JSON.parse(reader.result);const incoming=data.game||data;
+  if(!incoming||typeof incoming.money!=="number"||!Array.isArray(incoming.storage)||!Array.isArray(incoming.customers))throw new Error("Invalid save");
+  const fresh=newGame();game={...fresh,...incoming};
+  game.ingredients={...JSON.parse(JSON.stringify(ingredientData)),...(incoming.ingredients||{})};
+  game.grandmaTimers=incoming.grandmaTimers||[];game.upgrades=incoming.upgrades||{};game.achievements=incoming.achievements||[];
+  game.achStats=incoming.achStats||{pizzas:0,maxStorage:game.storage.length};game.questBoard=incoming.questBoard||[];game.questSerial=incoming.questSerial||0;game.questsCompleted=incoming.questsCompleted||0;
+  game.storageUpgradeCost=incoming.storageUpgradeCost||1;game.workers=incoming.workers||0;
+  game.totalEarned=incoming.totalEarned||0;game.totalBaked=incoming.totalBaked||game.achStats.pizzas||0;
+  game.marketing=incoming.marketing||0;game.quality=incoming.quality||0;game.training=incoming.training||0;game.deliveryBikes=incoming.deliveryBikes||0;
+  game.servedStreak=incoming.servedStreak||0;game.bestStreak=incoming.bestStreak||0;game.vipServed=incoming.vipServed||0;game.contractsClaimed=incoming.contractsClaimed||[];game.research=incoming.research||0;game.researchEarned=incoming.researchEarned||0;game.researchOwned=incoming.researchOwned||[];game.franchises=incoming.franchises||0;game.franchiseIncome=incoming.franchiseIncome||0;game.legacy=incoming.legacy||0;game.prestigeCount=incoming.prestigeCount||0;game.lifetimeEarned=incoming.lifetimeEarned||incoming.totalEarned||0;game.lifetimeServed=incoming.lifetimeServed||incoming.served||0;game.prestigeMultiplier=incoming.prestigeMultiplier||1;
+  log("Gameplay save loaded successfully!");document.getElementById("intro").style.display="none";render();
+ }catch(e){alert("That file doesn't look like a Little Pizza Shop save file.");}
+ event.target.value="";};reader.readAsText(file);
+}
+
+function reset(){
+ if(!confirm("Start a new game?"))return;
+ localStorage.removeItem("littlePizzaShop");
+ location.reload();
+}
+
+try{
+ const saved=localStorage.getItem("littlePizzaShop");
+ if(saved){
+  const old=JSON.parse(saved);
+  game={...game,...old};
+  game.ingredients={
+   ...JSON.parse(JSON.stringify(ingredientData)),
+   ...(old.ingredients||{})
+  };
+  game.grandmaTimers=old.grandmaTimers||[];
+  game.build=old.build||[];
+  game.upgrades=old.upgrades||{};
+  game.achievements=old.achievements||[];game.achStats=old.achStats||{pizzas:0,maxStorage:game.storage.length};game.questBoard=old.questBoard||[];game.questSerial=old.questSerial||0;game.questsCompleted=old.questsCompleted||0;
+  game.workers=old.workers||0;game.storageUpgradeCost=old.storageUpgradeCost||1;game.storySeen=old.storySeen||false;
+  game.totalEarned=old.totalEarned||0;game.totalBaked=old.totalBaked||game.achStats.pizzas||0;game.marketing=old.marketing||0;game.quality=old.quality||0;game.training=old.training||0;game.deliveryBikes=old.deliveryBikes||0;
+  game.servedStreak=old.servedStreak||0;game.bestStreak=old.bestStreak||0;game.vipServed=old.vipServed||0;game.contractsClaimed=old.contractsClaimed||[];game.research=old.research||0;game.researchEarned=old.researchEarned||0;game.researchOwned=old.researchOwned||[];game.franchises=old.franchises||0;game.franchiseIncome=old.franchiseIncome||0;game.legacy=old.legacy||0;game.prestigeCount=old.prestigeCount||0;game.lifetimeEarned=old.lifetimeEarned||old.totalEarned||0;game.lifetimeServed=old.lifetimeServed||old.served||0;game.prestigeMultiplier=old.prestigeMultiplier||1;
+ }
+}catch(e){
+ console.warn("Save could not be loaded.");
+}
+
+if(game.storySeen)document.getElementById("intro").style.display="none";
+render();
+
+setInterval(tick,500);
+</script>
+</body>
+</html>
